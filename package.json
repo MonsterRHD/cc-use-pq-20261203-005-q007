@@ -1,0 +1,12 @@
+{
+  "name": "market-terminal-trust",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": "22.23.4"},
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "build": "node scripts/check-source.mjs",
+    "acceptance": "node --disable-warning=ExperimentalWarning examples/acceptance.mjs"
+  }
+}
