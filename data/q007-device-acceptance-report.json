@@ -1,0 +1,354 @@
+{
+  "generatedAt": "2026-12-04T21:05:47.853Z",
+  "database": "/workspace/data/q007-device-acceptance.sqlite",
+  "summary": {
+    "round": "acc-q007",
+    "renewal": "renewal-q007",
+    "plannedMembers": [
+      "term-a1",
+      "term-a2",
+      "loan-b1",
+      "loan-b2"
+    ],
+    "currentMembers": [
+      "loan-b2",
+      "loan-c1",
+      "term-a1",
+      "term-a2"
+    ],
+    "removed": [
+      "loan-b1"
+    ],
+    "added": [
+      "loan-c1"
+    ],
+    "deviceCounts": {
+      "completed": 4,
+      "non_compliant": 0,
+      "not_collected": 0
+    },
+    "commonUntil": "2026-11-30T10:12:00.000Z",
+    "acceptanceSettled": true,
+    "renewalClosed": true,
+    "auditSequence": 15
+  },
+  "keyResponses": [
+    {
+      "step": "初始化登记政策",
+      "minute": 0,
+      "command": "initialize",
+      "ok": true
+    },
+    {
+      "step": "登记 older 组组级基线",
+      "minute": 2,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "登记 current 组组级基线",
+      "minute": 4,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "预约换证窗口 renewal-q007",
+      "minute": 5,
+      "command": "maintenance-book",
+      "ok": true
+    },
+    {
+      "step": "登记验收轮次与 4 台在册设备",
+      "minute": 8,
+      "command": "acceptance-open",
+      "sequence": 5,
+      "counts": {
+        "completed": 0,
+        "non_compliant": 0,
+        "not_collected": 4
+      }
+    },
+    {
+      "step": "A1 通过证据",
+      "minute": 11,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "A2 通过证据",
+      "minute": 12,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "B1 原站设置问题证据",
+      "minute": 13,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "首轮逐台状态",
+      "minute": 15,
+      "command": "acceptance",
+      "counts": {
+        "completed": 2,
+        "non_compliant": 1,
+        "not_collected": 1
+      },
+      "clear": false,
+      "commonUntil": null,
+      "blockers": [
+        {
+          "device": "loan-b1",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "non_compliant",
+          "kind": "blocked",
+          "reasons": [
+            "anchor_not_allowed",
+            "identity_mismatch"
+          ]
+        },
+        {
+          "device": "loan-b2",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "not_collected",
+          "kind": "missing",
+          "reasons": []
+        }
+      ],
+      "status": "open"
+    },
+    {
+      "step": "A1 重报仅更新自身",
+      "minute": 16,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "旧组级口径对照",
+      "minute": 17,
+      "command": "readiness",
+      "ok": true
+    },
+    {
+      "step": "逐台口径不被掩盖",
+      "minute": 17,
+      "command": "acceptance",
+      "counts": {
+        "completed": 2,
+        "non_compliant": 1,
+        "not_collected": 1
+      },
+      "clear": false,
+      "commonUntil": null,
+      "blockers": [
+        {
+          "device": "loan-b1",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "non_compliant",
+          "kind": "blocked",
+          "reasons": [
+            "anchor_not_allowed",
+            "identity_mismatch"
+          ]
+        },
+        {
+          "device": "loan-b2",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "not_collected",
+          "kind": "missing",
+          "reasons": []
+        }
+      ],
+      "status": "open"
+    },
+    {
+      "step": "结清预检（应不通过）",
+      "minute": 17,
+      "command": "acceptance-check",
+      "counts": {
+        "completed": 2,
+        "non_compliant": 1,
+        "not_collected": 1
+      },
+      "clear": false,
+      "commonUntil": null,
+      "blockers": [
+        {
+          "device": "loan-b1",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "non_compliant",
+          "kind": "blocked",
+          "reasons": [
+            "anchor_not_allowed",
+            "identity_mismatch"
+          ]
+        },
+        {
+          "device": "loan-b2",
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "status": "not_collected",
+          "kind": "missing",
+          "reasons": []
+        }
+      ],
+      "status": "open"
+    },
+    {
+      "step": "正式移出借用机 B1",
+      "minute": 20,
+      "command": "acceptance-change",
+      "sequence": 10,
+      "action": "remove",
+      "deviceId": "loan-b1",
+      "counts": {
+        "completed": 2,
+        "non_compliant": 0,
+        "not_collected": 1
+      },
+      "snapshotGaps": [
+        "loan-b1",
+        "loan-b2"
+      ]
+    },
+    {
+      "step": "补入借用机 C1",
+      "minute": 22,
+      "command": "acceptance-change",
+      "sequence": 11,
+      "action": "add",
+      "deviceId": "loan-c1",
+      "counts": {
+        "completed": 2,
+        "non_compliant": 0,
+        "not_collected": 2
+      },
+      "snapshotGaps": [
+        "loan-b2"
+      ]
+    },
+    {
+      "step": "C1 独立取证通过",
+      "minute": 24,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "B2 补采通过",
+      "minute": 26,
+      "command": "ingest",
+      "ok": true
+    },
+    {
+      "step": "调整后逐台状态",
+      "minute": 30,
+      "command": "acceptance",
+      "counts": {
+        "completed": 4,
+        "non_compliant": 0,
+        "not_collected": 0
+      },
+      "clear": true,
+      "commonUntil": "2026-11-30T10:12:00.000Z",
+      "blockers": [],
+      "status": "open"
+    },
+    {
+      "step": "结清预检（应通过）",
+      "minute": 31,
+      "command": "acceptance-check",
+      "counts": {
+        "completed": 4,
+        "non_compliant": 0,
+        "not_collected": 0
+      },
+      "clear": true,
+      "commonUntil": "2026-11-30T10:12:00.000Z",
+      "blockers": [],
+      "status": "open"
+    },
+    {
+      "step": "确认逐台验收 complete",
+      "minute": 32,
+      "command": "acceptance-close",
+      "sequence": 14,
+      "decision": "complete"
+    },
+    {
+      "step": "复查原始计划与调整历史",
+      "minute": 33,
+      "command": "acceptance",
+      "counts": {
+        "completed": 4,
+        "non_compliant": 0,
+        "not_collected": 0
+      },
+      "clear": true,
+      "commonUntil": "2026-11-30T10:12:00.000Z",
+      "blockers": [],
+      "status": "complete"
+    },
+    {
+      "step": "核对换证窗口 renewal-q007 结清",
+      "minute": 33,
+      "command": "maintenance-close",
+      "decision": "complete",
+      "targets": [
+        {
+          "scope": {
+            "profile": "current",
+            "service": "appointments",
+            "site": "market-west"
+          },
+          "reasons": [],
+          "evidence": [
+            "dev-b2-pass"
+          ],
+          "readiness": "safe"
+        }
+      ]
+    },
+    {
+      "step": "换证窗口状态",
+      "minute": 34,
+      "command": "maintenance",
+      "ok": true
+    },
+    {
+      "step": "审计完整性与重放",
+      "minute": 34,
+      "command": "verify",
+      "sequence": 15
+    },
+    {
+      "step": "审计分页",
+      "minute": 34,
+      "command": "audit",
+      "ok": true
+    }
+  ]
+}

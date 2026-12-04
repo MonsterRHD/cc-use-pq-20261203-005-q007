@@ -9,6 +9,9 @@ import { bookMaintenance, closeMaintenance, inspectMaintenance, maintenanceStatu
 import { activePolicy, initializePolicy, previousPolicy, proposePolicy, resolvePolicy, showProposal } from './operations/policy-review.mjs';
 import { evaluate, fleet } from './operations/readiness.mjs';
 import { timeline } from './operations/timeline.mjs';
+import {
+  acceptanceCheck, acceptanceStatus, changeAcceptance, closeAcceptance, openAcceptance,
+} from './operations/acceptance.mjs';
 
 export const commands = {
   initialize: '登记初始政策',
@@ -28,9 +31,34 @@ export const commands = {
   'finding-open': '记录一次需要明确处置的异常',
   'finding-resolve': '确认异常已恢复或办结',
   finding: '定位异常依据和办理历史',
+  'acceptance-open': '登记一次换证逐台验收轮次与在册设备',
+  'acceptance-change': '登记验收中途设备移出或补入并留存当时缺口',
+  'acceptance-close': '按当前在册设备的逐台证据结清或取消验收',
+  acceptance: '查询逐台验收状态、组内共同期限与成员调整复查',
+  'acceptance-check': '预检本轮验收当前是否可结清',
   audit: '分页查看审计摘要',
   verify: '验证历史完整性并在内存重放',
 };
+
+// 同一逐台验收边界的备用命令名；所有别名最终都路由到 acceptance-* 规范处理，
+// 日志中只记录规范事件类型。acceptance-add/remove 会把请求适配为一次 change。
+const acceptanceActionCommands = { 'acceptance-add': 'add', 'acceptance-remove': 'remove' };
+export const commandAliases = {
+  'device-acceptance-open': 'acceptance-open',
+  'device-acceptance-change': 'acceptance-change',
+  'device-acceptance-close': 'acceptance-close',
+  'device-acceptance': 'acceptance',
+  'device-acceptance-check': 'acceptance-check',
+  'acceptance-register': 'acceptance-open',
+  ...Object.fromEntries(Object.keys(acceptanceActionCommands).map((name) => [name, 'acceptance-change'])),
+};
+for (const [alias, canonical] of Object.entries(commandAliases)) commands[alias] = commands[canonical];
+
+const writeCommands = [
+  'initialize', 'ingest', 'policy-propose', 'policy-resolve', 'maintenance-book',
+  'maintenance-close', 'finding-open', 'finding-resolve',
+  'acceptance-open', 'acceptance-change', 'acceptance-close',
+];
 
 function identifierRequest(raw, label) {
   record(raw, label, ['id']);
@@ -83,6 +111,12 @@ export class TerminalTrust {
           return openFinding(journal, body, at);
         case 'finding-resolve':
           return resolveFinding(journal, body, at);
+        case 'acceptance-open':
+          return openAcceptance(journal, body, at);
+        case 'acceptance-change':
+          return changeAcceptance(journal, body, at);
+        case 'acceptance-close':
+          return closeAcceptance(journal, body, at);
         default:
           throw new Error('未知写入操作');
       }
@@ -98,6 +132,18 @@ export class TerminalTrust {
         return showProposal(journal, identifierRequest(raw, 'proposal'));
       case 'finding':
         return findingStatus(journal, identifierRequest(raw, 'finding'), at);
+      case 'acceptance': {
+        record(raw, 'acceptance', ['id'], ['reference', 'knownAt']);
+        const id = identifier(raw.id, 'acceptance.id');
+        const { reference, known } = viewTime(raw, at);
+        return acceptanceStatus(journal, id, reference, known);
+      }
+      case 'acceptance-check': {
+        record(raw, 'acceptance-check', ['id'], ['reference', 'knownAt']);
+        const id = identifier(raw.id, 'acceptance-check.id');
+        const { reference, known } = viewTime(raw, at);
+        return acceptanceCheck(journal, id, reference, known);
+      }
       case 'maintenance':
         return maintenanceStatus(journal, identifierRequest(raw, 'maintenance'), at);
       case 'maintenance-check':
@@ -150,11 +196,13 @@ export class TerminalTrust {
 
   execute(command, raw, at) {
     number(at, 'operation time', Date.UTC(2000, 0, 1), Date.UTC(2099, 11, 31, 23, 59, 59, 999));
-    requireThat(Object.hasOwn(commands, command), 'unknown_command', '未知命令');
-    if ([
-      'initialize', 'ingest', 'policy-propose', 'policy-resolve', 'maintenance-book',
-      'maintenance-close', 'finding-open', 'finding-resolve',
-    ].includes(command)) return this.write(command, raw, at);
-    return this.#journal.snapshot(() => this.#read(command, raw, at));
+    const resolved = commandAliases[command] ?? command;
+    let request = raw;
+    if (Object.hasOwn(acceptanceActionCommands, command)) {
+      request = { ...raw, action: acceptanceActionCommands[command] };
+    }
+    requireThat(Object.hasOwn(commands, resolved), 'unknown_command', '未知命令');
+    if (writeCommands.includes(resolved)) return this.write(resolved, request, at);
+    return this.#journal.snapshot(() => this.#read(resolved, request, at));
   }
 }

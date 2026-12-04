@@ -61,7 +61,8 @@ function parseReply(raw) {
 export function decodeEnvelope(raw) {
   record(raw, 'envelope', ['body', 'signature']);
   const { body } = raw;
-  record(body, 'body', ['id', 'observer', 'scope', 'capturedAt', 'sni', 'clock', 'reply']);
+  record(body, 'body', ['id', 'observer', 'scope', 'capturedAt', 'sni', 'clock', 'reply'],
+    ['device', 'terminal']);
   identifier(body.id, 'body.id');
   identifier(body.observer, 'body.observer');
   parseScope(body.scope, 'body.scope');
@@ -69,6 +70,8 @@ export function decodeEnvelope(raw) {
   dnsName(body.sni, 'body.sni');
   parseClock(body.clock);
   parseReply(body.reply);
+  if (Object.hasOwn(body, 'device')) identifier(body.device, 'body.device');
+  if (Object.hasOwn(body, 'terminal')) identifier(body.terminal, 'body.terminal');
   const signature = base64url(raw.signature, 'signature', 64);
   return { raw, body, capturedAt, signature, digest: fingerprint(raw) };
 }
@@ -84,6 +87,15 @@ export function authenticate(receipt, policy) {
   return target;
 }
 
+// A signed observation may name the physical terminal it was collected from.
+// Device attribution is optional: observations without it keep representing the
+// whole terminal group under the legacy group-level口径.
+export function deviceOf(body) {
+  if (Object.hasOwn(body, 'device') && body.device) return body.device;
+  if (Object.hasOwn(body, 'terminal') && body.terminal) return body.terminal;
+  return null;
+}
+
 export function observationIdentity(receipt) {
   const { body } = receipt;
   return {
@@ -91,6 +103,7 @@ export function observationIdentity(receipt) {
     observer: body.observer,
     scope: body.scope,
     capturedAt: body.capturedAt,
+    device: deviceOf(body),
     digest: receipt.digest,
   };
 }

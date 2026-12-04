@@ -47,3 +47,14 @@ export function selectedEvidence(journal, scope, policyId, instant, known = inst
     receipt: decodeEnvelope(event.body.receipt),
   }));
 }
+
+export function selectedDeviceEvidence(journal, scope, deviceId, policyId, instant, known = instant) {
+  const records = journal.deviceObservationCandidates(
+    scopeKey(scope), deviceId, instant, known, policyId,
+  );
+  return records.map((event) => ({
+    sequence: event.seq,
+    recordedAt: iso(event.at),
+    receipt: decodeEnvelope(event.body.receipt),
+  }));
+}

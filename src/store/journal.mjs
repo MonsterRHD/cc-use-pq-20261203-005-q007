@@ -86,6 +86,20 @@ export class Journal {
     ).all(subject, known, capture, policy, first.captured).map(stored);
   }
 
+  deviceObservationCandidates(subject, device, capture, known, policy) {
+    const attribution = "COALESCE(json_extract(body,'$.identity.device')," +
+      "json_extract(body,'$.receipt.body.device'),json_extract(body,'$.receipt.body.terminal'))";
+    const condition = "kind='observation' AND subject=? AND at<=? " +
+      "AND json_extract(body,'$.capturedAt')<=? AND json_extract(body,'$.policyId')=? AND " + attribution + '=?';
+    const first = this.#db.prepare(
+      'SELECT MAX(json_extract(body,\'$.capturedAt\')) AS captured FROM journal WHERE ' + condition,
+    ).get(subject, known, capture, policy, device);
+    if (first.captured === null) return [];
+    return this.#db.prepare(
+      'SELECT * FROM journal WHERE ' + condition + " AND json_extract(body,'$.capturedAt')=? ORDER BY seq",
+    ).all(subject, known, capture, policy, device, first.captured).map(stored);
+  }
+
   head() {
     return stored(this.#db.prepare('SELECT * FROM journal ORDER BY seq DESC LIMIT 1').get());
   }

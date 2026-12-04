@@ -28,6 +28,22 @@ export function publicEvent(event) {
     case 'finding-close':
       outcome = { decision: event.body.request.decision, evidenceIds: event.body.evidenceIds };
       break;
+    case 'acceptance':
+      outcome = {
+        id: event.body.request.id, operator: event.body.request.operator,
+        policy: event.body.policy, devices: event.body.planned.length,
+        renewal: event.body.renewal,
+      };
+      break;
+    case 'acceptance-change':
+      outcome = {
+        id: event.subject, action: event.body.action, deviceId: event.body.deviceId,
+        rosterAfter: event.body.rosterAfter, gaps: event.body.snapshot?.gaps?.length ?? 0,
+      };
+      break;
+    case 'acceptance-close':
+      outcome = event.body.outcome;
+      break;
     case 'maintenance':
       outcome = { digest: event.body.digest, start: event.body.result.start, end: event.body.result.end };
       break;
@@ -82,6 +98,9 @@ function replayOperation(projection, kind, body, at) {
     'finding-close': 'finding-resolve',
     maintenance: 'maintenance-book',
     'maintenance-close': 'maintenance-close',
+    acceptance: 'acceptance-open',
+    'acceptance-change': 'acceptance-change',
+    'acceptance-close': 'acceptance-close',
   };
   if (kind === 'observation') projection.write('ingest', body.receipt, at);
   else if (kind === 'policy') projection.write(body.origin === 'initialize' ? 'initialize' : 'policy-resolve', body.request, at);
